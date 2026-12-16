@@ -11,3 +11,12 @@ test.each(['thanks', 'estimate'] as const)('%s uses the Car Craft layout and esc
   expect(email.htmlContent.includes('Quote &lt;example&gt;<br>Paint &amp; labor')).toBe(kind === 'estimate')
   expect(email.textContent).toContain('8 South St, West Hartford, CT 06110')
 })
+
+test('the attachment notice is the main text directly on white', () => {
+  const details = 'Attached is the preliminary estimate for your repair.'
+  const { htmlContent } = estimateEmail({kind:'estimate', name:'Jordan', details})
+  expect(htmlContent).toContain('bgcolor="#000000"')
+  expect(htmlContent).not.toMatch(/border-left|#f2f5f7|#18212b/)
+  expect(htmlContent).toMatch(/<p class="estimate" style="[^"]*text-align:center[^"]*font-size:32px[^"]*font-weight:700/)
+  expect(htmlContent).toContain('>' + details + '</p>')
+})

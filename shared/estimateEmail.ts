@@ -21,13 +21,10 @@ export function estimateEmail(input: {
   const footer = [address, hours, '860-953-1966'].join('\n')
   const format = (value: string) => escape(value).replace(/\r?\n/g, '<br>')
   const details = thanks || !input.details ? '' : `
-    <tr><td class="estimate" style="padding:0 7% 32px">
-      <table role="presentation" width="100%" cellspacing="0" cellpadding="0" border="0">
-        <tr><td class="quote" bgcolor="#f2f5f7" align="left" style="padding:26px 30px;border-left:4px solid #d52b1e;font-size:18px;line-height:1.65;overflow-wrap:anywhere;word-break:break-word">
-          ${format(input.details)}
-        </td></tr>
-      </table>
-    </td></tr>`
+    <p class="estimate" style="margin:32px 0 0;text-align:center;color:#000000;font-size:32px;font-weight:700;line-height:1.35;overflow-wrap:anywhere;word-break:break-word">${format(input.details)}</p>`
+  const headingStyle = thanks
+    ? 'font-size:34px;color:#000000'
+    : 'font-size:18px;color:#cd2016;letter-spacing:1.4px;text-transform:uppercase'
   return {
     subject: title + ' | ' + shop,
     textContent: [shop, title, ...paragraphs, footer].join('\n\n'),
@@ -40,16 +37,15 @@ export function estimateEmail(input: {
   .brand img {width:125px!important}
   .location {font-size:13px!important}
   .intro {padding:34px 6% 22px!important}
-  .intro h1 {font-size:26px!important}
-  .intro p,.closing,.quote {font-size:17px!important}
-  .estimate {padding:0 5% 24px!important}
-  .quote {padding:18px 16px!important}
+  .intro .thanks {font-size:26px!important}
+  .intro .greeting,.closing {font-size:17px!important}
+  .intro .estimate {font-size:25px!important;margin-top:24px!important}
   .closing {padding:0 6% 36px!important}
 }
 </style></head>
-<body style="margin:0;padding:0;background:#ffffff;color:#18212b;font-family:Arial,Helvetica,sans-serif">
-<table role="presentation" width="100%" cellspacing="0" cellpadding="0" border="0" bgcolor="#ffffff" style="width:100%;font-family:Arial,Helvetica,sans-serif;color:#18212b">
-  <tr><td class="brand" bgcolor="#18212b" style="padding:20px 6%;border-bottom:5px solid #d52b1e">
+<body style="margin:0;padding:0;background:#ffffff;color:#000000;font-family:Arial,Helvetica,sans-serif">
+<table role="presentation" width="100%" cellspacing="0" cellpadding="0" border="0" bgcolor="#ffffff" style="width:100%;font-family:Arial,Helvetica,sans-serif;color:#000000">
+  <tr><td class="brand" bgcolor="#000000" style="padding:20px 6%;border-bottom:5px solid #cd2016">
     <table role="presentation" width="100%" cellspacing="0" cellpadding="0" border="0">
       <tr><td valign="middle"><a href="https://carcraftautobodytowing.com/"><img width="200" style="display:block;border:0;height:auto;color:#fff" src="https://carcraftautobodytowing.com/assets/images/branding/carcraft-logo.png" alt="${escape(shop)}"></a></td>
       <td class="location" align="right" valign="middle" style="padding-left:10px;color:#ffffff;font-size:16px;line-height:1.5">
@@ -57,21 +53,21 @@ export function estimateEmail(input: {
       </td></tr>
     </table>
   </td></tr>
-  <tr><td class="intro" align="center" style="padding:52px 7% 26px;text-align:center;overflow-wrap:anywhere;word-break:break-word">
-    <h1 style="font-size:34px;line-height:1.22;margin:0 0 24px">${title}</h1>
-    <p style="font-size:19px;line-height:1.65;margin:0">${format(paragraphs[0])}<br>${format(paragraphs[1])}</p>
+  <tr><td class="intro" align="center" style="padding:46px 7% 32px;text-align:center;overflow-wrap:anywhere;word-break:break-word">
+    <h1 class="${thanks ? 'thanks' : 'estimate-label'}" style="${headingStyle};line-height:1.22;margin:0 0 20px">${title}</h1>
+    <p class="greeting" style="font-size:19px;line-height:1.65;margin:0">${format(paragraphs[0])}<br>${format(paragraphs[1])}</p>
+    ${details}
   </td></tr>
-  ${details}
   <tr><td class="closing" align="center" style="padding:0 7% 52px;text-align:center;font-size:18px;line-height:1.6">
     <p style="margin:0 0 26px">${format(closing)}</p>
     <table role="presentation" align="center" cellspacing="0" cellpadding="0" border="0" style="margin:0 auto">
-      <tr><td align="center" bgcolor="#d52b1e" style="border-radius:32px;text-align:center">
+      <tr><td align="center" bgcolor="#cd2016" style="border-radius:32px;text-align:center">
         <a href="tel:8609531966" style="display:block;padding:17px 28px;color:#ffffff;text-decoration:none;font-size:17px;line-height:1.25;font-weight:bold">Call (860) 953-1966</a>
       </td></tr>
     </table>
-    <p style="margin:26px 0 0;color:#495866;font-size:16px">${signature}</p>
+    <p style="margin:26px 0 0;color:#000000;font-size:16px">${signature}</p>
   </td></tr>
-  <tr><td align="center" bgcolor="#18212b" style="padding:26px 5%;text-align:center;color:#ffffff;font-size:15px;line-height:1.7">
+  <tr><td align="center" bgcolor="#000000" style="padding:26px 5%;text-align:center;color:#ffffff;font-size:15px;line-height:1.7">
     <a href="https://carcraftautobodytowing.com/" style="color:#ffffff;font-weight:bold;text-decoration:none">${escape(shop)}</a><br>${hours}
   </td></tr>
 </table></body></html>`

@@ -29,8 +29,8 @@ export default function Login() {
         <p className="eyebrow">Admin Portal</p>
         <h1>Sign in</h1>
         {error ? <div className="error-box">{error}</div> : null}
-        <label>Email<input type="email" value={email} onChange={(e) => setEmail(e.target.value)} required /></label>
-        <label>Password<input type="password" value={password} onChange={(e) => setPassword(e.target.value)} required /></label>
+        <label>Email<input type="email" autoComplete="username" autoCapitalize="none" enterKeyHint="next" value={email} onChange={(e) => setEmail(e.target.value)} required /></label>
+        <label>Password<input type="password" autoComplete="current-password" enterKeyHint="go" value={password} onChange={(e) => setPassword(e.target.value)} required /></label>
         <button disabled={loading}>{loading ? 'Working...' : 'Login'}</button>
       </form>
     </section>

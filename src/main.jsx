@@ -4,6 +4,7 @@ import { ConvexReactClient } from 'convex/react'
 import { ConvexAuthProvider } from '@convex-dev/auth/react'
 import App from './App'
 import './styles.css'
+import './admin-mobile.css'
 import './secureTransport.js'
 
 const convexUrl = import.meta.env.VITE_CONVEX_URL || 'https://configure-convex-url.convex.cloud'

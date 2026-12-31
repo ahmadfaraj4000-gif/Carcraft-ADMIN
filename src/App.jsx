@@ -1,5 +1,5 @@
 import RewardsAdmin from './components/RewardsAdmin'
-import { useMemo, useState } from 'react'
+import { useEffect, useMemo, useState } from 'react'
 import { useAuthActions } from '@convex-dev/auth/react'
 import { useConvexAuth, useMutation, useQuery } from 'convex/react'
 import { api } from '../convex/_generated/api'
@@ -13,6 +13,7 @@ import CalendarView from './components/CalendarView'
 import Payroll from './components/Payroll'
 import AfterpayManager from './components/AfterpayManager'
 import logoUrl from './assets/images/branding/carcraft-logo.png'
+import phoneLogo from './assets/images/branding/rewards-logo.png'
 import './rental-link.css'
 
 function Icon({ children }) {
@@ -104,6 +105,20 @@ export default function App() {
   const [activeTab, setActiveTab] = useState('dashboard')
   const [search, setSearch] = useState('')
   const [navCollapsed, setNavCollapsed] = useState(false)
+  const [phone, setPhone] = useState(() => window.matchMedia?.('(max-width: 860px)').matches ?? false)
+  const [menuOpen, setMenuOpen] = useState(false)
+  useEffect(() => {
+    const media = window.matchMedia?.('(max-width: 860px)')
+    const resize = () => { setPhone(media.matches); setMenuOpen(false) }
+    media?.addEventListener('change', resize)
+    return () => media?.removeEventListener('change', resize)
+  }, [])
+  function navigate(tab) {
+    setActiveTab(tab)
+    setMenuOpen(false)
+    if (phone) window.scrollTo(0, 0)
+  }
+  const collapsed = !phone && navCollapsed
   const searchableTabs = ['leads', 'appointments', 'customers', 'inventory']
 
   const tabArgs = (...tabs) => isAuthenticated && tabs.includes(activeTab) ? {} : 'skip'
@@ -138,18 +153,23 @@ export default function App() {
   if (!isAuthenticated) return <Login />
 
   return (
-    <div className={`app-shell ${navCollapsed ? 'nav-collapsed' : ''}`}>
-      <aside className={`sidebar ${navCollapsed ? 'collapsed' : ''}`}>
+    <div className={`app-shell ${collapsed ? 'nav-collapsed' : ''}`}>
+      <aside className={`sidebar ${collapsed ? 'collapsed' : ''} ${menuOpen ? 'menu-open' : ''}`}>
         <div className="brand-block">
-          <img className="brand-logo" src={logoUrl} alt="Car Craft Autobody" />
+          <img className="brand-logo" src={phone ? phoneLogo : logoUrl} alt="Car Craft Autobody" />
         </div>
-        <button className="nav-toggle" type="button" onClick={() => setNavCollapsed((current) => !current)} aria-label={navCollapsed ? 'Expand navigation' : 'Collapse navigation'} title={navCollapsed ? 'Expand navigation' : 'Collapse navigation'}>
+        {phone ? <>
+          <button type="button" className="phone-menu" aria-controls="admin-menu" aria-expanded={menuOpen} onClick={() => setMenuOpen(!menuOpen)}>
+            {icons.menu}{menuOpen ? 'Close' : 'Menu'}
+          </button>
+          <button type="button" className="phone-rewards" onClick={() => navigate('rewards')}>Rewards</button>
+        </> : <button className="nav-toggle" type="button" onClick={() => setNavCollapsed((current) => !current)} aria-label={navCollapsed ? 'Expand navigation' : 'Collapse navigation'} title={navCollapsed ? 'Expand navigation' : 'Collapse navigation'}>
           {icons.menu}
           <span>{navCollapsed ? 'Expand' : 'Collapse'}</span>
-        </button>
-        <nav className="side-nav" aria-label="Admin navigation">
+        </button>}
+        <nav id="admin-menu" className="side-nav" aria-label="Admin navigation">
           {navItems.map(([key, label]) => (
-            <button key={key} className={activeTab === key ? 'active' : ''} onClick={() => setActiveTab(key)} title={label} aria-label={label}>
+            <button key={key} className={activeTab === key ? 'active' : ''} onClick={() => navigate(key)} title={label} aria-label={label}>
               {icons[key]}
               <span>{label}</span>
             </button>
@@ -186,7 +206,7 @@ export default function App() {
           ) : null}
         </header>
 
-        {activeTab === 'dashboard' ? <Dashboard stats={stats} setActiveTab={setActiveTab} /> : null}
+        {activeTab === 'dashboard' ? <Dashboard stats={stats} setActiveTab={navigate} /> : null}
         {activeTab === 'leads' ? <EstimateLeads search={search} /> : null}
         {activeTab === 'appointments' ? <Appointments appointments={appointments} search={search} /> : null}
         {activeTab === 'rewards' ? <RewardsAdmin customers={customers}/> : null}

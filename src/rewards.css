@@ -1,0 +1,86 @@
+.reward-page {
+  max-width: 400px;
+  margin: 0 auto;
+  padding: clamp(18px, 6vh, 60px) 14px;
+  text-align: center;
+  color: #26272a;
+  font:
+    16px/1.45 -apple-system,
+    BlinkMacSystemFont,
+    Arial,
+    sans-serif;
+}
+.join {
+  background: white;
+  border-radius: 22px;
+  padding: 28px;
+  box-shadow: 0 12px 30px #1111;
+}
+.join h1 {
+  font-size: 46px;
+  letter-spacing: -2px;
+  margin: 0;
+  line-height: 1.05;
+}
+.join .kicker {
+  color: #bc261c;
+  font-size: 12px;
+  letter-spacing: 2px;
+  font-weight: 800;
+  margin: 26px 0 12px;
+}
+.join label {
+  display: block;
+  text-align: left;
+  font-size: 14px;
+  font-weight: 600;
+  margin-top: 15px;
+}
+.join input,
+.join button {
+  box-sizing: border-box;
+  width: 100%;
+  padding: 14px;
+  border-radius: 9px;
+  border: 1px solid #d4d5d8;
+  margin-top: 6px;
+  font-size: 16px;
+}
+.join button {
+  background: #c7261b;
+  color: white;
+  font-weight: 700;
+  border: 0;
+  margin: 22px 0 15px;
+}
+.join small,
+.reward-page > p,
+.clear {
+  color: #56585d;
+  font-size: 14px;
+}
+.wallet-buttons {
+  display: flex;
+  gap: 12px;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  margin: 26px auto 0;
+}
+.wallet-buttons button,
+.clear {
+  background: none;
+  border: 0;
+  cursor: pointer;
+  padding: 0;
+}
+.wallet-buttons img {
+  height: 42px;
+  max-width: 100%;
+}
+.clear {
+  text-decoration: underline;
+}
+.join [role="alert"] {
+  color: #ac1d13;
+}

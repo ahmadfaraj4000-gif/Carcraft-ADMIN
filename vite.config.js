@@ -7,6 +7,7 @@ export default defineConfig({
     rollupOptions: {
       input: {
         admin: 'admin.html',
+        rewards: 'rewards.html',
         payment: 'after-pay.html'
       }
     }

@@ -1,0 +1,140 @@
+.cc-pass {
+  box-sizing: border-box;
+  background: white;
+  color: #151619;
+  width: min(100%, 370px);
+  margin: auto;
+  border-radius: 23px;
+  overflow: hidden;
+  font:
+    500 16px/1.25 -apple-system,
+    BlinkMacSystemFont,
+    "Helvetica Neue",
+    sans-serif;
+  box-shadow: 0 16px 36px #10111426;
+  text-align: left;
+}
+.cc-pass header,
+.cc-pass footer,
+.cc-progress {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+}
+.cc-pass header {
+  padding: 19px 25px;
+  background: #fff;
+  font-size: 12px;
+  font-weight: 800;
+  letter-spacing: 2px;
+  text-align: right;
+  line-height: 1.4;
+}
+.cc-pass header img {
+  width: 46%;
+}
+.cc-pass section {
+  padding: 25px;
+  background:
+    linear-gradient(
+      116deg,
+      transparent 68%,
+      #15161905 68% 74%,
+      transparent 74% 76%,
+      #15161908 76% 82%,
+      transparent 82% 84%,
+      #1516190a 84% 90%,
+      transparent 90%
+    ),
+    linear-gradient(120deg, #fff, #f7f7f8);
+  border-block: 1px solid #e7e7e9;
+  position: relative;
+}
+.cc-pass section:before {
+  content: "";
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 48%;
+  height: 3px;
+  background: linear-gradient(90deg, #bd110e, #ff4933);
+}
+.cc-pass strong {
+  font-size: 68px;
+  letter-spacing: -3px;
+  font-weight: 850;
+  line-height: 1;
+}
+.cc-pass p {
+  margin: 6px 0 26px;
+  color: #47484a;
+  font-size: 16px;
+}
+.cc-steps {
+  display: flex;
+  justify-content: space-between;
+  margin: 0 8%;
+  position: relative;
+  isolation: isolate;
+}
+.cc-steps:before {
+  content: "";
+  position: absolute;
+  top: 50%;
+  width: 100%;
+  height: 2px;
+  background: #ddd;
+  z-index: -1;
+}
+.cc-steps span {
+  display: grid;
+  place-items: center;
+  background: white;
+  border: 2px solid #d3d4d7;
+  color: #56585d;
+  border-radius: 50%;
+  width: 46px;
+  height: 46px;
+  font-weight: bold;
+  font-size: 21px;
+}
+.cc-steps .filled {
+  background: #d52b1e;
+  border-color: #d52b1e;
+  color: white;
+}
+.cc-progress {
+  font-size: 14px;
+  margin-top: 11px;
+  color: #55565a;
+}
+.cc-progress b {
+  color: #151619;
+}
+.cc-pass footer {
+  padding: 21px 25px;
+  background: #fff;
+  gap: 9px;
+}
+.cc-pass small {
+  display: block;
+  color: #636568;
+  font-size: 10px;
+  letter-spacing: 1.6px;
+  font-weight: 700;
+}
+.cc-pass footer b {
+  display: block;
+  font-size: 28px;
+  margin: 3px 0 18px;
+}
+.cc-pass code {
+  font:
+    bold clamp(12px, 3.8vw, 16px)/1.8 ui-monospace,
+    monospace;
+}
+.cc-pass svg {
+  border-radius: 9px;
+  width: min(42%, 116px);
+  height: auto;
+}

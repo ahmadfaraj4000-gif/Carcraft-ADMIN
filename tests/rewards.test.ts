@@ -1,0 +1,106 @@
+import { expect, test, vi, afterEach } from "vitest";
+import { convexTest } from "convex-test";
+import schema from "../convex/schema";
+import { api, internal } from "../convex/_generated/api";
+import { summary } from "../convex/lib/rewardCard";
+const modules = import.meta.glob("../convex/**/*.{ts,js}");
+afterEach(() => vi.unstubAllEnvs());
+async function setup() {
+  vi.stubEnv("ADMIN_USERNAME", "admin@example.com");
+  const t = convexTest(schema, modules);
+  const user = await t.run((ctx) =>
+    ctx.db.insert("users", { email: "admin@example.com" }),
+  );
+  const admin = t.withIdentity({ subject: user + "|session" });
+  const join = { name: "Member", phone: "202-555-0100", bucket: "test" };
+  const { access } = await t.mutation(internal.rewards.join, join);
+  const [m] = await admin.query(api.rewards.list, {});
+  return { admin, t, access: access!, member: m._id, join };
+}
+test("private enrollment, no public contacts, duplicate enrollment and self-referral blocked", async () => {
+  const { admin, t, access, member, join } = await setup();
+  await expect(t.query(api.rewards.list, {})).rejects.toThrow();
+  await expect(
+    t.mutation(api.rewards.refer, { member, newCustomer: join }),
+  ).rejects.toThrow();
+  expect(
+    (await t.mutation(internal.rewards.join, join)).access,
+  ).toBeUndefined();
+  const card = await t.query(api.rewards.view, { access });
+  expect(card).not.toHaveProperty("phone");
+  expect(await t.query(api.rewards.view, { access: card!.code })).toBeNull();
+  await expect(
+    admin.mutation(api.rewards.refer, {
+      member,
+      newCustomer: { name: join.name, phone: join.phone },
+    }),
+  ).rejects.toThrow(/themselves/);
+});
+test("only paid invoices qualify, two cycles, duplicate and stale payout protection", async () => {
+  const { admin, t, access, member } = await setup();
+  const view = async () => (await t.query(api.rewards.view, { access }))!;
+  for (let i = 0; i < 6; i++) {
+    const event = await admin.mutation(api.rewards.refer, {
+      member,
+      newCustomer: { name: "Friend " + i, phone: "202555011" + i },
+    });
+    expect((await view()).paid).toBe(i);
+    if (i)
+      await expect(
+        admin.mutation(api.rewards.resolveReferral, {
+          event,
+          decision: "paid",
+          invoice: "A-0",
+        }),
+      ).rejects.toThrow(/already/);
+    await admin.mutation(api.rewards.resolveReferral, {
+      event,
+      decision: "paid",
+      invoice: "a" + i,
+    });
+    await expect(
+      admin.mutation(api.rewards.resolveReferral, {
+        event,
+        decision: "paid",
+        invoice: "B" + i,
+      }),
+    ).rejects.toThrow();
+    expect(summary(await view()).balance).toBe(
+      "$" + 100 * Math.floor((i + 1) / 3),
+    );
+  }
+  const payout = {
+    member,
+    kind: "redeemed" as const,
+    note: "Receipt",
+    version: (await view()).changed,
+  };
+  await admin.mutation(api.rewards.adjust, payout);
+  await expect(admin.mutation(api.rewards.adjust, payout)).rejects.toThrow(
+    /changed/,
+  );
+  expect(summary(await view()).balance).toBe("$100");
+});
+test("manual grant, cancellation, and redemption never inflate the referral count", async () => {
+  const { admin, t, access, member } = await setup();
+  const act = async (kind: "bonus" | "redeemed") =>
+    admin.mutation(api.rewards.adjust, {
+      member,
+      kind,
+      note: "Reference",
+      version: (await t.query(api.rewards.view, { access }))!.changed,
+    });
+  const event = await admin.mutation(api.rewards.refer, {
+    member,
+    newCustomer: { name: "Friend", phone: "2025550199" },
+  });
+  await admin.mutation(api.rewards.resolveReferral, {
+    event,
+    decision: "cancelled",
+  });
+  await expect(act("redeemed")).rejects.toThrow();
+  await act("bonus");
+  await act("redeemed");
+  expect((await t.query(api.rewards.view, { access }))!.paid).toBe(0);
+  await expect(act("redeemed")).rejects.toThrow();
+});

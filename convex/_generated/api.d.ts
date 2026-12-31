@@ -21,8 +21,14 @@ import type * as inventory from "../inventory.js";
 import type * as lib_emailQueue from "../lib/emailQueue.js";
 import type * as lib_payments from "../lib/payments.js";
 import type * as lib_requireAdmin from "../lib/requireAdmin.js";
+import type * as lib_rewardArt from "../lib/rewardArt.js";
+import type * as lib_rewardCard from "../lib/rewardCard.js";
 import type * as notifications from "../notifications.js";
 import type * as payments from "../payments.js";
+import type * as rewardGoogle from "../rewardGoogle.js";
+import type * as rewardHttp from "../rewardHttp.js";
+import type * as rewardPass from "../rewardPass.js";
+import type * as rewards from "../rewards.js";
 import type * as timeClock from "../timeClock.js";
 
 import type {
@@ -45,8 +51,14 @@ declare const fullApi: ApiFromModules<{
   "lib/emailQueue": typeof lib_emailQueue;
   "lib/payments": typeof lib_payments;
   "lib/requireAdmin": typeof lib_requireAdmin;
+  "lib/rewardArt": typeof lib_rewardArt;
+  "lib/rewardCard": typeof lib_rewardCard;
   notifications: typeof notifications;
   payments: typeof payments;
+  rewardGoogle: typeof rewardGoogle;
+  rewardHttp: typeof rewardHttp;
+  rewardPass: typeof rewardPass;
+  rewards: typeof rewards;
   timeClock: typeof timeClock;
 }>;
 

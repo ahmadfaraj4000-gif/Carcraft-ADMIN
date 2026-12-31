@@ -1,3 +1,4 @@
+import RewardsAdmin from './components/RewardsAdmin'
 import { useMemo, useState } from 'react'
 import { useAuthActions } from '@convex-dev/auth/react'
 import { useConvexAuth, useMutation, useQuery } from 'convex/react'
@@ -40,6 +41,7 @@ const icons = {
       <path d="M8 3v4M16 3v4M4 10h16M8 14h4" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" />
     </Icon>
   ),
+  rewards: <Icon><path d="M3 9h18v4H3zM5 13v8h14v-8M12 9v12M12 9C2 9 6 -2 12 9C18 -2 22 9 12 9Z" stroke="currentColor" strokeWidth="1.8" strokeLinejoin="round"/></Icon>,
   customers: (
     <Icon>
       <path d="M16 19a4 4 0 0 0-8 0" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" />
@@ -89,6 +91,7 @@ const navItems = [
   ['leads', 'Estimate Leads'],
   ['appointments', 'Appointments'],
   ['customers', 'Customers'],
+  ['rewards', 'Rewards'],
   ['inventory', 'Inventory'],
   ['calendar', 'Calendar'],
   ['payroll', 'Payroll'],
@@ -106,7 +109,7 @@ export default function App() {
   const tabArgs = (...tabs) => isAuthenticated && tabs.includes(activeTab) ? {} : 'skip'
   const leadCounts = useQuery(api.estimateLeads.dashboardCounts, tabArgs('dashboard'))
   const appointments = useQuery(api.appointments.list, tabArgs('dashboard', 'appointments', 'calendar')) || []
-  const customers = useQuery(api.customers.list, tabArgs('customers')) || []
+  const customers = useQuery(api.customers.list, tabArgs('customers','rewards')) || []
   const inventory = useQuery(api.inventory.list, tabArgs('dashboard', 'inventory')) || []
   const deleteCustomer = useMutation(api.customers.remove)
 
@@ -186,6 +189,7 @@ export default function App() {
         {activeTab === 'dashboard' ? <Dashboard stats={stats} setActiveTab={setActiveTab} /> : null}
         {activeTab === 'leads' ? <EstimateLeads search={search} /> : null}
         {activeTab === 'appointments' ? <Appointments appointments={appointments} search={search} /> : null}
+        {activeTab === 'rewards' ? <RewardsAdmin customers={customers}/> : null}
         {activeTab === 'customers' ? <CustomerDatabase customers={customers} search={search} onDelete={(id) => deleteCustomer({ id })} /> : null}
         {activeTab === 'inventory' ? <InventoryManager vehicles={inventory} search={search} stats={stats} /> : null}
         {activeTab === 'calendar' ? <CalendarView appointments={appointments} /> : null}

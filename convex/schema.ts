@@ -35,6 +35,20 @@ const vehicleInfo = {
 
 export default defineSchema({
   ...authTables,
+  rewardMembers: defineTable({
+    customer:v.optional(v.id('customers')), name:v.optional(v.string()),phone:v.optional(v.string()),code:v.string(), access:v.string(), passToken:v.string(),
+    paid:v.number(), bonus:v.number(), redeemed:v.number(), changed:v.number()
+  }).index('by_customer',['customer']).index('by_code',['code']).index('by_access',['access']).index('by_phone',['phone']),
+  rewardLimits: defineTable({bucket:v.string(),start:v.number(),count:v.number()}).index('by_bucket',['bucket']),
+  rewardEvents: defineTable({
+    member:v.id('rewardMembers'), staff:v.id('users'),
+    kind:v.union(v.literal('pending'),v.literal('paid'),v.literal('bonus'),v.literal('redeemed'),v.literal('cancelled')),
+    referred:v.optional(v.id('customers')), contact:v.optional(v.string()),invoice:v.optional(v.string()), note:v.optional(v.string()),
+    confirmedBy:v.optional(v.id('users')), updated:v.number()
+  }).index('by_member',['member']).index('by_referred',['referred']).index('by_contact',['contact']).index('by_invoice',['invoice']),
+  rewardDevices: defineTable({
+    device:v.string(), member:v.id("rewardMembers"), pushToken:v.string(), tag:v.number()
+  }).index("by_device",["device","member"]).index("by_member",["member"]),
   paymentRequests: defineTable({
     invoiceNumber: v.string(), invoiceKey: v.string(), amountCents: v.number(), currency: v.literal('USD'),
     note: v.string(), accessToken: v.string(), tokenHash: v.string(),

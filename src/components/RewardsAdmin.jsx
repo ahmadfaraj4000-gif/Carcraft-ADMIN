@@ -111,6 +111,30 @@ function Pending({
   );
 }
 
+const icons = {
+  close: "M6 6l12 12M18 6 6 18",
+  card: "M4 4h16a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2ZM2 9h20M6 15h5",
+  restore: "M3 4v6h6M3 10a9 9 0 1 1 2 8M12 7v5l3 2",
+  history: "M5 3h14v18l-3-2-4 2-4-2-3 2ZM9 8h6M9 12h6M9 16h3",
+  grant: "M3 8h18v4H3ZM5 12v9h14v-9M12 8v13M12 8C1 8 5-3 12 8c11 0 7-11 0 0Z",
+  next: "m9 6 6 6-6 6",
+};
+function ActionIcon({ name }) {
+  return (
+    <svg
+      aria-hidden="true"
+      className="rw-icon"
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="1.8"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+    >
+      <path d={icons[name]} />
+    </svg>
+  );
+}
 const titles = {
   more: "More actions",
   card: "Customer card",
@@ -174,8 +198,10 @@ function Record({ member, customers, open, run: save, busy }) {
     setAction(next);
   }
   useEffect(() => {
-    if (action) dialog.current.showModal();
-    else dialog.current.close();
+    if (action) {
+      dialog.current.showModal();
+      dialog.current.querySelector(".rw-heading h2")?.focus();
+    } else dialog.current.close();
   }, [action]);
   async function run(fn, success) {
     setError("");
@@ -302,34 +328,60 @@ function Record({ member, customers, open, run: save, busy }) {
       >
         {action && (
           <div key={action} hidden={!!confirmation}>
-            {action !== "payment" && <h2>{titles[action]}</h2>}
-            {action !== "card" && action !== "payment" && (
-              <p>
-                {member.name} · {member.code}
-              </p>
+            {action !== "payment" && (
+              <div className="rw-heading">
+                <div>
+                  <h2 tabIndex={-1}>{titles[action]}</h2>
+                  {action !== "card" && (
+                    <p>
+                      {member.name} <span>· {member.code}</span>
+                    </p>
+                  )}
+                </div>
+                <button
+                  type="button"
+                  className="rw-dismiss"
+                  disabled={busy}
+                  aria-label="Close"
+                  onClick={() => show("")}
+                >
+                  <ActionIcon name="close" />
+                </button>
+              </div>
             )}
             {action === "more" && (
-              <div className="rw-options">
-                <button className="secondary" onClick={() => show("card")}>
-                  View customer card
-                </button>
-                <button
-                  className="secondary"
-                  disabled={!details}
-                  onClick={() => {
-                    dialog.current.close();
-                    show("");
-                    open(details.access);
-                  }}
-                >
-                  Restore Wallet card
-                </button>
-                <button className="secondary" onClick={() => show("bonus")}>
-                  Grant $100 manually
-                </button>
-                <button className="secondary" onClick={() => show("history")}>
-                  View payout history
-                </button>
+              <div className="rw-more">
+                <section aria-label="Wallet">
+                  <button className="rw-primary" onClick={() => show("card")}>
+                    <ActionIcon name="card" />
+                    View customer card
+                  </button>
+                  <button
+                    className="secondary"
+                    disabled={!details}
+                    onClick={() => {
+                      dialog.current.close();
+                      show("");
+                      open(details.access);
+                    }}
+                  >
+                    <ActionIcon name="restore" />
+                    Restore Wallet card
+                  </button>
+                </section>
+                <section aria-label="Rewards and payouts">
+                  <h3>Rewards &amp; payouts</h3>
+                  <button className="rw-link" onClick={() => show("history")}>
+                    <ActionIcon name="history" />
+                    View payout history
+                    <ActionIcon name="next" />
+                  </button>
+                  <button className="rw-link" onClick={() => show("bonus")}>
+                    <ActionIcon name="grant" />
+                    Grant $100 manually
+                    <ActionIcon name="next" />
+                  </button>
+                </section>
               </div>
             )}
             {action === "card" && <RewardCard card={member} />}
@@ -437,15 +489,6 @@ function Record({ member, customers, open, run: save, busy }) {
               </form>
             )}
             {error && <p role="alert">{error}</p>}
-            {action !== "payment" && (
-              <button
-                disabled={busy}
-                className="secondary rw-dismiss"
-                onClick={() => show("")}
-              >
-                Close
-              </button>
-            )}
           </div>
         )}
         {confirmation && (

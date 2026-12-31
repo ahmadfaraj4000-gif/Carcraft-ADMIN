@@ -215,10 +215,6 @@
 .rw-popup .rw-actions > * {
   flex: 1 1 100%;
 }
-.rw-popup .rw-dismiss {
-  width: 100%;
-  margin-top: 16px;
-}
 .rw-popup summary {
   cursor: pointer;
   font-weight: 650;
@@ -231,8 +227,95 @@
   width: min(42%, 116px);
   margin: 0;
 }
-.rw-popup .rw-options button.secondary {
+.rw-heading {
+  display: flex;
+  align-items: start;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 22px;
+}
+.rw .rw-heading h2 {
+  margin: 0;
+  font-size: 23px;
+  letter-spacing: -0.5px;
+  outline: none;
+}
+.rw-heading p {
+  margin: 6px 0 0;
+  font-weight: 600;
+  color: #475260;
+}
+.rw-heading p span {
+  font-weight: 400;
+  color: #647181;
+  white-space: nowrap;
+}
+.rw .rw-popup .rw-icon {
+  width: 20px;
+  height: 20px;
+  flex: none;
+  margin: 0;
+}
+.rw .rw-heading .rw-dismiss {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 44px;
+  height: 44px;
+  margin: -5px -5px 0 0;
+  padding: 0;
+  color: #475260;
+  background: #f3f5f7;
+  border-radius: 50%;
+}
+.rw-more section:first-child {
+  display: grid;
+  gap: 10px;
+}
+.rw-more button {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  width: 100%;
+  min-height: 48px;
+  font-size: 15px;
+}
+.rw-more .rw-primary:hover {
+  background: #aa2119;
+}
+.rw-more h3 {
+  margin: 24px 0 5px;
+  padding-top: 20px;
+  border-top: 1px solid var(--border);
+  font-size: 11px;
+  letter-spacing: 1.3px;
+  color: #637080;
+  text-transform: uppercase;
+}
+.rw-more .rw-link {
+  justify-content: flex-start;
+  padding: 10px 4px;
   text-align: left;
+  font-weight: 550;
+  background: transparent;
+  color: var(--text);
+}
+.rw .rw-more .rw-link svg {
+  color: #637080;
+}
+.rw .rw-more .rw-link svg:last-child {
+  margin-left: auto;
+  width: 16px;
+}
+.rw-more .rw-link:hover,
+.rw-more button.secondary:hover,
+.rw .rw-heading .rw-dismiss:hover {
+  background: #edf0f4;
+}
+.rw-popup button:focus-visible {
+  outline: 2px solid #be281e;
+  outline-offset: 3px;
 }
 @media (max-width: 860px) {
   .rw .rw-record .rw-summary {

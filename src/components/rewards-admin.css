@@ -288,3 +288,13 @@
     width: 74px;
   }
 }
+.rw .rw-popup .rw-cancel-referral {
+  display: block;
+  width: 100%;
+  margin-top: 14px;
+  padding: 14px 0 0;
+  border: 0;
+  border-top: 1px solid var(--border);
+  border-radius: 0;
+  color: #ac241a;
+}

@@ -54,41 +54,37 @@ function Scanner({ onCode }) {
     <video ref={video} muted playsInline />
   );
 }
-function Pending({ event, run, busy, resolve, review, customer, member }) {
-  const [invoice, setInvoice] = useState("");
+function Pending({
+  event,
+  run,
+  busy,
+  resolve,
+  review,
+  customer,
+  member,
+  close,
+}) {
   return (
-    <div className="rw-actions">
-      <input
-        placeholder="Paid invoice number"
-        aria-label="Paid invoice number"
-        value={invoice}
-        onChange={(e) => setInvoice(e.target.value)}
-      />
-      <button
-        disabled={busy || !invoice.trim()}
-        onClick={() =>
-          review({
-            title: "Credit this referral?",
-            copy: (
-              <>
-                Confirm that <strong>{customer}</strong> completed service and
-                paid invoice <strong>{invoice}</strong>. This credits{" "}
-                <strong>{member.name}</strong> with one referral.
-              </>
-            ),
-            accept: "Credit referral",
-            onAccept: () =>
-              run(
-                () => resolve({ event: event._id, decision: "paid", invoice }),
-                "Paid referral credited.",
-              ),
-          })
+    <div>
+      <RewardConfirmation
+        inline
+        title="Confirm payment"
+        accept="Yes, paid"
+        back="Go back"
+        busy={busy}
+        onBack={close}
+        onAccept={() =>
+          run(
+            () => resolve({ event: event._id, decision: "paid" }),
+            "Paid referral credited.",
+          )
         }
       >
-        Confirm paid
-      </button>
+        Has <strong>{customer}</strong> paid for the completed service? This
+        gives <strong>{member.name}</strong> one referral credit.
+      </RewardConfirmation>
       <button
-        className="secondary"
+        className="secondary rw-cancel-referral"
         disabled={busy}
         onClick={() =>
           review({
@@ -306,8 +302,8 @@ function Record({ member, customers, open, run: save, busy }) {
       >
         {action && (
           <div key={action} hidden={!!confirmation}>
-            <h2>{titles[action]}</h2>
-            {action !== "card" && (
+            {action !== "payment" && <h2>{titles[action]}</h2>}
+            {action !== "card" && action !== "payment" && (
               <p>
                 {member.name} · {member.code}
               </p>
@@ -358,23 +354,16 @@ function Record({ member, customers, open, run: save, busy }) {
               </>
             )}
             {action === "payment" && (
-              <>
-                <p>
-                  Referred customer{" "}
-                  <strong>
-                    {names.get(pending.referred) || "Removed customer"}
-                  </strong>
-                </p>
-                <Pending
-                  event={pending}
-                  run={run}
-                  busy={busy}
-                  resolve={resolve}
-                  review={ask}
-                  member={member}
-                  customer={names.get(pending.referred) || "Removed customer"}
-                />
-              </>
+              <Pending
+                close={() => show("")}
+                event={pending}
+                run={run}
+                busy={busy}
+                resolve={resolve}
+                review={ask}
+                member={member}
+                customer={names.get(pending.referred) || "Removed customer"}
+              />
             )}
             {action === "add" && (
               <>
@@ -448,13 +437,15 @@ function Record({ member, customers, open, run: save, busy }) {
               </form>
             )}
             {error && <p role="alert">{error}</p>}
-            <button
-              disabled={busy}
-              className="secondary rw-dismiss"
-              onClick={() => show("")}
-            >
-              Close
-            </button>
+            {action !== "payment" && (
+              <button
+                disabled={busy}
+                className="secondary rw-dismiss"
+                onClick={() => show("")}
+              >
+                Close
+              </button>
+            )}
           </div>
         )}
         {confirmation && (

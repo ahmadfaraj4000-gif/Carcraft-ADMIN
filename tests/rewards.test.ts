@@ -36,7 +36,7 @@ test("private enrollment, no public contacts, duplicate enrollment and self-refe
     }),
   ).rejects.toThrow(/themselves/);
 });
-test("only paid invoices qualify, two cycles, duplicate and stale payout protection", async () => {
+test("payment confirmations without invoices qualify, two cycles, duplicate and stale payout protection", async () => {
   const { admin, t, access, member } = await setup();
   const view = async () => (await t.query(api.rewards.view, { access }))!;
   for (let i = 0; i < 6; i++) {
@@ -56,13 +56,12 @@ test("only paid invoices qualify, two cycles, duplicate and stale payout protect
     await admin.mutation(api.rewards.resolveReferral, {
       event,
       decision: "paid",
-      invoice: "a" + i,
+      ...(i === 0 ? { invoice: "a0" } : {}),
     });
     await expect(
       admin.mutation(api.rewards.resolveReferral, {
         event,
         decision: "paid",
-        invoice: "B" + i,
       }),
     ).rejects.toThrow();
     expect(summary(await view()).balance).toBe(

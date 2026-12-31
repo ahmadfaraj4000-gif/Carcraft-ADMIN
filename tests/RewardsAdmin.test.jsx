@@ -6,7 +6,6 @@ import {
   screen,
   fireEvent,
   waitFor,
-  within,
 } from "@testing-library/react";
 import RewardsAdmin from "../src/components/RewardsAdmin";
 const state = vi.hoisted(() => ({ paid: 2, mutate: vi.fn() }));
@@ -66,26 +65,21 @@ test("member summary keeps the card and other secondary actions behind More", ()
   fireEvent.click(button("View customer card"));
   expect(screen.getByRole("article")).toBeTruthy();
 });
-test("pending referral requires a paid invoice before credit", async () => {
+test("only the second tap credits the referral, without an invoice", async () => {
   openMember();
   fireEvent.click(button("Confirm paid"));
-  const confirm = within(screen.getByRole("dialog")).getByRole("button", {
-    name: "Confirm paid",
-  });
-  expect(confirm.disabled).toBe(true);
-  fireEvent.change(screen.getByLabelText("Paid invoice number"), {
-    target: { value: "INV1" },
-  });
-  fireEvent.click(confirm);
+  expect(screen.queryByRole("textbox")).toBeNull();
+  fireEvent.click(button("Go back"));
   expect(state.mutate).not.toHaveBeenCalled();
-  fireEvent.click(button("Credit referral"));
+  fireEvent.click(button("Confirm paid"));
+  fireEvent.click(button("Yes, paid"));
   await waitFor(() =>
     expect(state.mutate).toHaveBeenCalledWith({
       event: "e1",
       decision: "paid",
-      invoice: "INV1",
     }),
   );
+  expect(state.mutate).toHaveBeenCalledTimes(1);
 });
 test("redeeming records a payout reference and uses the current version", async () => {
   state.paid = 3;
@@ -104,16 +98,13 @@ test("redeeming records a payout reference and uses the current version", async 
     }),
   );
 });
-test("Keep referral restores the invoice and cancellation only runs after review", async () => {
+test("Keep referral restores payment confirmation and cancellation only runs after review", async () => {
   openMember();
   fireEvent.click(button("Confirm paid"));
-  fireEvent.change(screen.getByLabelText("Paid invoice number"), {
-    target: { value: "INV-42" },
-  });
   fireEvent.click(button("Cancel referral"));
   expect(screen.getAllByRole("dialog")).toHaveLength(1);
   fireEvent.click(button("Keep referral"));
-  expect(screen.getByLabelText("Paid invoice number").value).toBe("INV-42");
+  expect(button("Yes, paid")).toBeTruthy();
   expect(state.mutate).not.toHaveBeenCalled();
   fireEvent.click(button("Cancel referral"));
   fireEvent.click(button("Cancel referral"));

@@ -204,13 +204,14 @@ export const resolveReferral = mutation({
         updated: Date.now(),
       });
     const invoice = a.invoice?.trim().toUpperCase().replace(/[\s-]/g, "");
-    if (!invoice || invoice.length > 64)
+    if (a.invoice !== undefined && (!invoice || invoice.length > 64))
       throw new ConvexError("Enter a valid paid invoice number.");
     if (
-      await ctx.db
+      invoice &&
+      (await ctx.db
         .query("rewardEvents")
         .withIndex("by_invoice", (q) => q.eq("invoice", invoice))
-        .first()
+        .first())
     )
       throw new ConvexError("Invoice already credited.");
     await ctx.db.patch(e._id, {

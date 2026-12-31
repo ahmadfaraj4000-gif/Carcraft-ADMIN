@@ -6,7 +6,7 @@
 
 1. Open **Rewards → Show join QR**. This public code is the same on the printed 5 × 7 sign. Customers enter their name and phone, then keep their browser card or add it to Apple Wallet or Google Wallet.
 2. Use **Scan customer QR** on a member’s card, or search by member ID, name or phone. Confirm the customer’s identity before making a change. The member code identifies the record. It cannot authorize a payout.
-3. Select **+ Add referral** and look up the friend, or add a walk-in. The referral stays pending until staff verifies completed service, selects **Confirm paid**, and enters the paid invoice. The same friend or invoice cannot earn another credit.
+3. Select **+ Add referral** and look up the friend, or add a walk-in. The referral stays pending until staff verifies completed service, selects **Confirm paid**, then taps **Yes, paid**. No invoice number is required. Each referred customer counts once.
 4. Every third paid referral unlocks $100. Multiple rewards can accumulate. **⋯ → Grant $100 manually** makes a separate exception with a reason. It leaves the referral counter unchanged.
 5. Pay the customer separately, then choose **Redeem $100**, enter a reference and select **Record $100 payout**. Check **⋯ → View payout history** before repeating any action.
 6. For a lost card, verify the owner in person and select **⋯ → Restore Wallet card** to show the private QR. Keep that code private. Only the public join QR belongs on printed signs.

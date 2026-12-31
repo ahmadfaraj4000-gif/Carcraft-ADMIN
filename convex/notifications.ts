@@ -1,5 +1,6 @@
 import { internalAction } from './_generated/server'
 import { v } from 'convex/values'
+import { internal } from './_generated/api'
 
 const clockEventType = v.union(
   v.literal('clock_in'),
@@ -31,6 +32,7 @@ async function sendPushover(args: {
   title: string
   message: string
   context: string
+  url?: string
   timestamp?: number
   priority?: '-1' | '0' | '1'
 }) {
@@ -47,6 +49,10 @@ async function sendPushover(args: {
     title: args.title,
     message: args.message,
     priority: args.priority || '0'
+  }
+  if (args.url) {
+    payload.url = args.url
+    payload.url_title = 'Review referral'
   }
   if (args.timestamp) payload.timestamp = String(Math.floor(args.timestamp / 1000))
 
@@ -143,5 +149,27 @@ export const sendMissingClockOutReminder = internalAction({
       timestamp: args.checkedAt,
       priority: '0'
     })
+  }
+})
+
+export const pendingReferral = internalAction({
+  args: {
+    event: v.id('rewardEvents'),
+    day: v.union(v.literal(7), v.literal(10)),
+    attempt: v.optional(v.number())
+  },
+  handler: async (ctx, {event, day, attempt = 0}): Promise<void> => {
+    const info = await ctx.runMutation(internal.rewards.claimReminder, {event, day})
+    if (!info) return
+    const result = await sendPushover({
+      context: 'pending referral day ' + day,
+      title: day === 7 ? 'Car Craft • Referral pending 7 days' : 'Car Craft • Final referral reminder (day 10)',
+      message: [
+        info.customer + ' was referred by ' + info.member + ' (' + info.code + ').',
+        'Has the customer paid? In Rewards, select Confirm paid if paid. Otherwise leave it pending or cancel the referral if it fell through.'
+      ].join('\n'),
+      url: 'https://admin.carcraftautobodytowing.com/?rewards=' + info.code
+    })
+    await ctx.runMutation(internal.rewards.finishReminder, {event, day, sent:result.sent, attempt})
   }
 })

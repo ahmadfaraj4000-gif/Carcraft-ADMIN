@@ -154,7 +154,7 @@ export const refer = mutation({
       .collect();
     if (prior.some((e) => e.kind !== "cancelled"))
       throw new ConvexError("This customer already has a referral.");
-    return ctx.db.insert("rewardEvents", {
+    const event = await ctx.db.insert("rewardEvents", {
       member,
       referred,
       contact,
@@ -162,6 +162,8 @@ export const refer = mutation({
       kind: "pending",
       updated: Date.now(),
     });
+    await queueReminders(ctx, (await ctx.db.get(event))!);
+    return event;
   },
 });
 async function update(
@@ -417,5 +419,89 @@ export const join = internalMutation({
       changed: now,
     });
     return { access };
+  },
+});
+
+const dayMs = 24 * 60 * 60 * 1000;
+const reminderArgs = {
+  event: v.id("rewardEvents"),
+  day: v.union(v.literal(7), v.literal(10)),
+};
+
+async function queueReminders(ctx: MutationCtx, event: Doc<"rewardEvents">) {
+  if (event.kind !== "pending") return 0;
+  let count = 0;
+  for (const day of [7, 10] as const) {
+    const field = day === 7 ? "reminder7" : "reminder10";
+    if (event[field]) continue;
+    const due = Math.ceil(event._creationTime + day * dayMs);
+    if (due < Date.now()) continue;
+    await ctx.scheduler.runAt(due, internal.notifications.pendingReferral, {
+      event: event._id,
+      day,
+    });
+    await ctx.db.patch(event._id, { [field]: "queued" });
+    count++;
+  }
+  return count;
+}
+
+// One-time rollout for existing referrals. Safe to rerun without duplicating jobs.
+export const scheduleExisting = internalMutation({
+  args: {},
+  handler: async (ctx) => {
+    let scheduled = 0;
+    const recent = await ctx.db
+      .query("rewardEvents")
+      .withIndex("by_creation_time", (q) =>
+        q.gte("_creationTime", Date.now() - 10 * dayMs),
+      )
+      .collect();
+    for (const event of recent) scheduled += await queueReminders(ctx, event);
+    return scheduled;
+  },
+});
+
+export const claimReminder = internalMutation({
+  args: reminderArgs,
+  handler: async (ctx, { event, day }) => {
+    const e = await ctx.db.get(event);
+    const field = day === 7 ? "reminder7" : "reminder10";
+    if (
+      !e ||
+      e.kind !== "pending" ||
+      e[field] !== "queued" ||
+      Date.now() < Math.floor(e._creationTime + day * dayMs)
+    )
+      return null;
+    const m = await ctx.db.get(e.member);
+    if (!m) return null;
+    const friend = e.referred ? await ctx.db.get(e.referred) : null;
+    const owner = m.customer ? await ctx.db.get(m.customer) : null;
+    await ctx.db.patch(event, { [field]: "sending" });
+    return {
+      code: m.code,
+      customer: friend?.name?.slice(0, 80) || "Customer",
+      member: (owner?.name || m.name || "Member").slice(0, 80),
+    };
+  },
+});
+
+export const finishReminder = internalMutation({
+  args: { ...reminderArgs, sent: v.boolean(), attempt: v.number() },
+  handler: async (ctx, { event, day, sent, attempt }) => {
+    const e = await ctx.db.get(event);
+    const field = day === 7 ? "reminder7" : "reminder10";
+    if (!e || e[field] !== "sending") return;
+    const retry = !sent && e.kind === "pending" && attempt < 3;
+    await ctx.db.patch(event, {
+      [field]: sent ? "sent" : retry ? "queued" : "failed",
+    });
+    if (retry)
+      await ctx.scheduler.runAfter(
+        60000 * 5 ** attempt,
+        internal.notifications.pendingReferral,
+        { event, day, attempt: attempt + 1 },
+      );
   },
 });

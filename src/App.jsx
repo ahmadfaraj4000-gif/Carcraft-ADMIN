@@ -102,7 +102,11 @@ const navItems = [
 export default function App() {
   const { isAuthenticated, isLoading } = useConvexAuth()
   const { signOut } = useAuthActions()
-  const [activeTab, setActiveTab] = useState('dashboard')
+  const [rewardCode, setRewardCode] = useState(() => {
+    const code = new URLSearchParams(window.location.search).get('rewards')
+    return /^CC-[A-F0-9]{8}$/.test(code || '') ? code : ''
+  })
+  const [activeTab, setActiveTab] = useState(rewardCode ? 'rewards' : 'dashboard')
   const [search, setSearch] = useState('')
   const [navCollapsed, setNavCollapsed] = useState(false)
   const [phone, setPhone] = useState(() => window.matchMedia?.('(max-width: 860px)').matches ?? false)
@@ -114,6 +118,7 @@ export default function App() {
     return () => media?.removeEventListener('change', resize)
   }, [])
   function navigate(tab) {
+    setRewardCode('')
     setActiveTab(tab)
     setMenuOpen(false)
     if (phone) window.scrollTo(0, 0)
@@ -209,7 +214,7 @@ export default function App() {
         {activeTab === 'dashboard' ? <Dashboard stats={stats} setActiveTab={navigate} /> : null}
         {activeTab === 'leads' ? <EstimateLeads search={search} /> : null}
         {activeTab === 'appointments' ? <Appointments appointments={appointments} search={search} /> : null}
-        {activeTab === 'rewards' ? <RewardsAdmin customers={customers}/> : null}
+        {activeTab === 'rewards' ? <RewardsAdmin customers={customers} initialCode={rewardCode}/> : null}
         {activeTab === 'customers' ? <CustomerDatabase customers={customers} search={search} onDelete={(id) => deleteCustomer({ id })} /> : null}
         {activeTab === 'inventory' ? <InventoryManager vehicles={inventory} search={search} stats={stats} /> : null}
         {activeTab === 'calendar' ? <CalendarView appointments={appointments} /> : null}

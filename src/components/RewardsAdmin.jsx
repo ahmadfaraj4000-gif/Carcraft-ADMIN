@@ -462,10 +462,10 @@ function Record({ member, customers, open, run: save, busy }) {
     </>
   );
 }
-export default function RewardsAdmin({ customers }) {
+export default function RewardsAdmin({ customers, initialCode = "" }) {
   const data = useQuery(api.rewards.list, {});
   const enroll = useMutation(api.rewards.enroll);
-  const [query, search] = useState("");
+  const [query, search] = useState(initialCode);
   const [selected, select] = useState(null);
   const [candidate, setCandidate] = useState(null);
   const [modal, open] = useState("");

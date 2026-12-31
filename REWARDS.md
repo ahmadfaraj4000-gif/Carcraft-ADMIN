@@ -11,6 +11,10 @@
 5. Pay the customer separately, then choose **Redeem $100**, enter a reference and select **Record $100 payout**. Check **⋯ → View payout history** before repeating any action.
 6. For a lost card, verify the owner in person and select **⋯ → Restore Wallet card** to show the private QR. Keep that code private. Only the public join QR belongs on printed signs.
 
+## Pending referral reminders
+
+Pushover alerts the admin separately for each pending referral 7 days after it was added and again on day 10. **Review referral** opens Rewards filtered by the member ID after sign-in. Open the member and check the referred customer’s name. Choose **Confirm paid → Yes, paid** only for completed, paid service. Leave it pending while awaiting payment. If the referral fell through, choose **Confirm paid → Cancel referral** and confirm cancellation. Paid or cancelled referrals receive no further reminders.
+
 The admin repository contains the React and Convex code. Apple pass type `pass.com.carcraftautobodytowing.rewards` uses team `4S2C7NQYM2`. Renew the certificate before January 30, 2028. Google Wallet uses the dedicated Car Craft Auto merchant and Cloud project `carcraft-auto-wallet-7rje`. The approved issuer is `3388000000023283274`. Renew the dedicated Google signing key before December 31, 2027. Keep signing keys and service account credentials in server environment variables only.
 
 # Repair tracker proposal

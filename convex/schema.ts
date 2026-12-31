@@ -33,6 +33,8 @@ const vehicleInfo = {
   mileage: v.optional(v.string())
 }
 
+const reminderStatus = v.optional(v.union(v.literal('queued'), v.literal('sending'), v.literal('sent'), v.literal('failed')))
+
 export default defineSchema({
   ...authTables,
   rewardMembers: defineTable({
@@ -41,6 +43,7 @@ export default defineSchema({
   }).index('by_customer',['customer']).index('by_code',['code']).index('by_access',['access']).index('by_phone',['phone']),
   rewardLimits: defineTable({bucket:v.string(),start:v.number(),count:v.number()}).index('by_bucket',['bucket']),
   rewardEvents: defineTable({
+    reminder7: reminderStatus, reminder10: reminderStatus,
     member:v.id('rewardMembers'), staff:v.id('users'),
     kind:v.union(v.literal('pending'),v.literal('paid'),v.literal('bonus'),v.literal('redeemed'),v.literal('cancelled')),
     referred:v.optional(v.id('customers')), contact:v.optional(v.string()),invoice:v.optional(v.string()), note:v.optional(v.string()),

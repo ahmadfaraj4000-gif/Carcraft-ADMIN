@@ -103,3 +103,116 @@ test("manual grant, cancellation, and redemption never inflate the referral coun
   expect((await t.query(api.rewards.view, { access }))!.paid).toBe(0);
   await expect(act("redeemed")).rejects.toThrow();
 });
+
+const dayMs = 86400000;
+async function reminderSetup() {
+  vi.useFakeTimers();
+  vi.stubEnv("PUSHOVER_API_TOKEN", "test-token");
+  vi.stubEnv("PUSHOVER_USER_KEY", "test-admin");
+  const post = vi.fn(
+    async (_url: string, _options: RequestInit) => new Response('{"status":1}'),
+  );
+  vi.stubGlobal("fetch", post);
+  const { t, admin, member } = await setup();
+  const event = await admin.mutation(api.rewards.refer, {
+    member,
+    newCustomer: { name: "Friend", phone: "2025550180" },
+  });
+  const created = await t.run(
+    async (ctx) => (await ctx.db.get(event))!._creationTime,
+  );
+  const send = (day: 7 | 10) =>
+    t.action(internal.notifications.pendingReferral, { event, day });
+  return { admin, t, member, event, created, post, send };
+}
+afterEach(() => {
+  vi.useRealTimers();
+  vi.unstubAllGlobals();
+});
+test("each pending referral gets jobs at 7 and 10 days, safe on backfill and duplicate delivery", async () => {
+  const { t, event, created, post, send } = await reminderSetup();
+  const jobs = await t.run((ctx) =>
+    ctx.db.system.query("_scheduled_functions").collect(),
+  );
+  expect(jobs.map((j) => j.scheduledTime).sort()).toEqual(
+    [7, 10].map((day) => Math.ceil(created + day * dayMs)),
+  );
+  expect(await t.mutation(internal.rewards.scheduleExisting, {})).toBe(0);
+  await send(7);
+  expect(post).not.toHaveBeenCalled();
+  vi.setSystemTime(Math.ceil(created) + 7 * dayMs);
+  await send(7);
+  await send(7);
+  await send(10);
+  expect(post).toHaveBeenCalledTimes(1);
+  const payload = post.mock.calls[0][1].body as URLSearchParams;
+  expect(payload.get("message")).toContain("Friend was referred by Member");
+  expect(payload.get("url")).toMatch(/\?rewards=CC-[0-9A-F]{8}$/);
+  vi.setSystemTime(Math.ceil(created) + 10 * dayMs);
+  await send(10);
+  await send(10);
+  expect(post).toHaveBeenCalledTimes(2);
+  expect(await t.run((ctx) => ctx.db.get(event))).toMatchObject({
+    reminder7: "sent",
+    reminder10: "sent",
+  });
+});
+test.each(["paid", "cancelled"] as const)(
+  "day 10 skips referrals marked %s after day 7",
+  async (decision) => {
+    const { admin, event, created, send, post } = await reminderSetup();
+    vi.setSystemTime(Math.ceil(created) + 7 * dayMs);
+    await send(7);
+    await admin.mutation(api.rewards.resolveReferral, { event, decision });
+    vi.setSystemTime(Math.ceil(created) + 10 * dayMs);
+    await send(10);
+    expect(post).toHaveBeenCalledTimes(1);
+  },
+);
+test("existing pending referral backfill ignores a cancelled referral and retains original deadlines", async () => {
+  const { admin, t, member, event, created, send, post } =
+    await reminderSetup();
+  await admin.mutation(api.rewards.resolveReferral, {
+    event,
+    decision: "cancelled",
+  });
+  const old = await t.run(async (ctx) => {
+    const first = await ctx.db.get(event);
+    return ctx.db.insert("rewardEvents", {
+      member,
+      staff: first!.staff,
+      kind: "pending",
+      updated: Date.now(),
+    });
+  });
+  vi.setSystemTime(Math.ceil(created) + dayMs);
+  expect(await t.mutation(internal.rewards.scheduleExisting, {})).toBe(2);
+  expect(await t.mutation(internal.rewards.scheduleExisting, {})).toBe(0);
+  expect(await t.run((ctx) => ctx.db.get(old))).toMatchObject({
+    reminder7: "queued",
+    reminder10: "queued",
+  });
+  vi.setSystemTime(Math.ceil(created) + 11 * dayMs);
+  await send(7);
+  await send(10);
+  expect(post).not.toHaveBeenCalled();
+});
+test("failed delivery retries without touching reward credits", async () => {
+  const { t, event, created, send, post } = await reminderSetup();
+  vi.setSystemTime(Math.ceil(created) + 7 * dayMs);
+  post.mockResolvedValueOnce(new Response("Unavailable", { status: 503 }));
+  await send(7);
+  expect((await t.run((ctx) => ctx.db.get(event)))?.reminder7).toBe("queued");
+  expect(
+    await t.run((ctx) => ctx.db.system.query("_scheduled_functions").collect()),
+  ).toHaveLength(3);
+  await t.action(internal.notifications.pendingReferral, {
+    event,
+    day: 7,
+    attempt: 1,
+  });
+  expect(await t.run((ctx) => ctx.db.get(event))).toMatchObject({
+    kind: "pending",
+    reminder7: "sent",
+  });
+});

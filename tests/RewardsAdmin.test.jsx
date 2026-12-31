@@ -67,7 +67,6 @@ test("member summary keeps the card and other secondary actions behind More", ()
   expect(screen.getByRole("article")).toBeTruthy();
 });
 test("pending referral requires a paid invoice before credit", async () => {
-  vi.spyOn(window, "confirm").mockReturnValue(true);
   openMember();
   fireEvent.click(button("Confirm paid"));
   const confirm = within(screen.getByRole("dialog")).getByRole("button", {
@@ -78,6 +77,8 @@ test("pending referral requires a paid invoice before credit", async () => {
     target: { value: "INV1" },
   });
   fireEvent.click(confirm);
+  expect(state.mutate).not.toHaveBeenCalled();
+  fireEvent.click(button("Credit referral"));
   await waitFor(() =>
     expect(state.mutate).toHaveBeenCalledWith({
       event: "e1",
@@ -101,5 +102,78 @@ test("redeeming records a payout reference and uses the current version", async 
       note: "Receipt 1",
       kind: "redeemed",
     }),
+  );
+});
+test("Keep referral restores the invoice and cancellation only runs after review", async () => {
+  openMember();
+  fireEvent.click(button("Confirm paid"));
+  fireEvent.change(screen.getByLabelText("Paid invoice number"), {
+    target: { value: "INV-42" },
+  });
+  fireEvent.click(button("Cancel referral"));
+  expect(screen.getAllByRole("dialog")).toHaveLength(1);
+  fireEvent.click(button("Keep referral"));
+  expect(screen.getByLabelText("Paid invoice number").value).toBe("INV-42");
+  expect(state.mutate).not.toHaveBeenCalled();
+  fireEvent.click(button("Cancel referral"));
+  fireEvent.click(button("Cancel referral"));
+  await waitFor(() =>
+    expect(state.mutate).toHaveBeenCalledWith({
+      event: "e1",
+      decision: "cancelled",
+    }),
+  );
+});
+test("walk-in review keeps the draft and saves once", async () => {
+  openMember();
+  fireEvent.click(button("+ Add referral"));
+  fireEvent.click(screen.getByText("Add a new walk-in"));
+  fireEvent.change(screen.getByPlaceholderText("Full name"), {
+    target: { value: "Test Friend" },
+  });
+  fireEvent.change(screen.getByPlaceholderText("Phone number"), {
+    target: { value: "8605550134" },
+  });
+  fireEvent.click(button("Add pending referral"));
+  fireEvent.click(button("Edit"));
+  expect(screen.getByPlaceholderText("Full name").value).toBe("Test Friend");
+  expect(state.mutate).not.toHaveBeenCalled();
+  fireEvent.click(button("Add pending referral"));
+  fireEvent.click(button("Add referral"));
+  await waitFor(() =>
+    expect(state.mutate).toHaveBeenCalledWith({
+      member: "m1",
+      newCustomer: { name: "Test Friend", phone: "8605550134" },
+    }),
+  );
+  expect(state.mutate).toHaveBeenCalledTimes(1);
+});
+test("existing customer review supports returning to search", async () => {
+  openMember();
+  fireEvent.click(button("+ Add referral"));
+  fireEvent.change(screen.getByLabelText("Referred customer name or phone"), {
+    target: { value: "Friend" },
+  });
+  fireEvent.click(button(/Friend · Add pending/));
+  fireEvent.click(button("Edit"));
+  expect(state.mutate).not.toHaveBeenCalled();
+  fireEvent.click(button(/Friend · Add pending/));
+  fireEvent.click(button("Add referral"));
+  await waitFor(() =>
+    expect(state.mutate).toHaveBeenCalledWith({ member: "m1", referred: "c1" }),
+  );
+});
+test("enrollment can be cancelled before creating a card", async () => {
+  render(<RewardsAdmin customers={[{ _id: "c2", name: "New Member" }]} />);
+  fireEvent.change(screen.getByLabelText("Search rewards"), {
+    target: { value: "New Member" },
+  });
+  fireEvent.click(button(/New Member · Enroll customer/));
+  fireEvent.click(button("Cancel"));
+  expect(state.mutate).not.toHaveBeenCalled();
+  fireEvent.click(button(/New Member · Enroll customer/));
+  fireEvent.click(button("Enroll customer"));
+  await waitFor(() =>
+    expect(state.mutate).toHaveBeenCalledWith({ customer: "c2" }),
   );
 });

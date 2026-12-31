@@ -1,3 +1,4 @@
+import RewardConfirmation from "./RewardConfirmation";
 import { useEffect, useState, useRef } from "react";
 import { useQuery, useMutation } from "convex/react";
 import { api } from "../../convex/_generated/api";
@@ -53,7 +54,7 @@ function Scanner({ onCode }) {
     <video ref={video} muted playsInline />
   );
 }
-function Pending({ event, run, busy, resolve }) {
+function Pending({ event, run, busy, resolve, review, customer, member }) {
   const [invoice, setInvoice] = useState("");
   return (
     <div className="rw-actions">
@@ -65,32 +66,48 @@ function Pending({ event, run, busy, resolve }) {
       />
       <button
         disabled={busy || !invoice.trim()}
-        onClick={() => {
-          if (
-            confirm(
-              "Confirm service is complete and invoice " +
-                invoice +
-                " has been paid?",
-            )
-          )
-            run(
-              () => resolve({ event: event._id, decision: "paid", invoice }),
-              "Paid referral credited.",
-            );
-        }}
+        onClick={() =>
+          review({
+            title: "Credit this referral?",
+            copy: (
+              <>
+                Confirm that <strong>{customer}</strong> completed service and
+                paid invoice <strong>{invoice}</strong>. This credits{" "}
+                <strong>{member.name}</strong> with one referral.
+              </>
+            ),
+            accept: "Credit referral",
+            onAccept: () =>
+              run(
+                () => resolve({ event: event._id, decision: "paid", invoice }),
+                "Paid referral credited.",
+              ),
+          })
+        }
       >
         Confirm paid
       </button>
       <button
         className="secondary"
         disabled={busy}
-        onClick={() => {
-          if (confirm("Cancel this pending referral?"))
-            run(
-              () => resolve({ event: event._id, decision: "cancelled" }),
-              "Referral cancelled.",
-            );
-        }}
+        onClick={() =>
+          review({
+            title: "Cancel this referral?",
+            copy: (
+              <>
+                The referral for <strong>{customer}</strong> will be marked
+                cancelled. <strong>{member.name}</strong> won’t receive credit.
+              </>
+            ),
+            accept: "Cancel referral",
+            back: "Keep referral",
+            onAccept: () =>
+              run(
+                () => resolve({ event: event._id, decision: "cancelled" }),
+                "Referral cancelled.",
+              ),
+          })
+        }
       >
         Cancel referral
       </button>
@@ -112,6 +129,36 @@ function Record({ member, customers, open, run: save, busy }) {
   const refer = useMutation(api.rewards.refer);
   const resolve = useMutation(api.rewards.resolveReferral);
   const adjust = useMutation(api.rewards.adjust);
+  const [confirmation, review] = useState(null);
+  const trigger = useRef(null);
+  function ask(options) {
+    trigger.current = document.activeElement;
+    setError("");
+    review(options);
+  }
+  function goBack() {
+    review(null);
+    requestAnimationFrame(() => trigger.current?.focus());
+  }
+  function reviewReferral(customer, args) {
+    ask({
+      title: "Add this referral?",
+      copy: (
+        <>
+          <strong>{label(customer)}</strong> will be recorded as referred by{" "}
+          <strong>{member.name}</strong>. Credit stays pending until payment is
+          confirmed.
+        </>
+      ),
+      accept: "Add referral",
+      back: "Edit",
+      onAccept: () =>
+        run(
+          () => refer({ member: member._id, ...args }),
+          "Referral pending payment.",
+        ),
+    });
+  }
   const [friend, search] = useState("");
   const [action, setAction] = useState("");
   const [pending, setPending] = useState(null);
@@ -125,6 +172,7 @@ function Record({ member, customers, open, run: save, busy }) {
       (e) => e.kind === "redeemed" || e.kind === "bonus",
     ) || [];
   function show(next) {
+    review(null);
     setError("");
     search("");
     setAction(next);
@@ -136,8 +184,10 @@ function Record({ member, customers, open, run: save, busy }) {
   async function run(fn, success) {
     setError("");
     const failure = await save(fn, success);
-    if (failure) setError(failure);
-    else show("");
+    if (failure) {
+      goBack();
+      setError(failure);
+    } else show("");
   }
   function change(e) {
     e.preventDefault();
@@ -248,14 +298,14 @@ function Record({ member, customers, open, run: save, busy }) {
       <dialog
         className="rw-popup"
         ref={dialog}
-        aria-label={titles[action]}
+        aria-label={confirmation?.title || titles[action]}
         onCancel={(e) => {
           e.preventDefault();
-          if (!busy) show("");
+          if (!busy) confirmation ? goBack() : show("");
         }}
       >
         {action && (
-          <div key={action}>
+          <div key={action} hidden={!!confirmation}>
             <h2>{titles[action]}</h2>
             {action !== "card" && (
               <p>
@@ -320,6 +370,9 @@ function Record({ member, customers, open, run: save, busy }) {
                   run={run}
                   busy={busy}
                   resolve={resolve}
+                  review={ask}
+                  member={member}
+                  customer={names.get(pending.referred) || "Removed customer"}
                 />
               </>
             )}
@@ -343,24 +396,7 @@ function Record({ member, customers, open, run: save, busy }) {
                         key={c._id}
                         disabled={busy}
                         className="rw-row"
-                        onClick={() => {
-                          if (
-                            confirm(
-                              "Record " +
-                                c.name +
-                                " as referred by " +
-                                member.name +
-                                "?",
-                            )
-                          )
-                            run(async () => {
-                              await refer({
-                                member: member._id,
-                                referred: c._id,
-                              });
-                              search("");
-                            }, "Referral pending payment.");
-                        }}
+                        onClick={() => reviewReferral(c, { referred: c._id })}
                       >
                         {label(c)} · Add pending
                       </button>
@@ -375,20 +411,7 @@ function Record({ member, customers, open, run: save, busy }) {
                       const newCustomer = Object.fromEntries(
                         new FormData(form),
                       );
-                      if (
-                        confirm(
-                          "Add " +
-                            newCustomer.name +
-                            " as a customer referred by " +
-                            member.name +
-                            "?",
-                        )
-                      )
-                        run(async () => {
-                          await refer({ member: member._id, newCustomer });
-                          form.reset();
-                          search("");
-                        }, "Referral pending payment.");
+                      reviewReferral(newCustomer, { newCustomer });
                     }}
                   >
                     <input
@@ -434,6 +457,16 @@ function Record({ member, customers, open, run: save, busy }) {
             </button>
           </div>
         )}
+        {confirmation && (
+          <RewardConfirmation
+            inline
+            {...confirmation}
+            busy={busy}
+            onBack={goBack}
+          >
+            {confirmation.copy}
+          </RewardConfirmation>
+        )}
       </dialog>
     </>
   );
@@ -443,6 +476,7 @@ export default function RewardsAdmin({ customers }) {
   const enroll = useMutation(api.rewards.enroll);
   const [query, search] = useState("");
   const [selected, select] = useState(null);
+  const [candidate, setCandidate] = useState(null);
   const [modal, open] = useState("");
   const [message, say] = useState("");
   const [busy, wait] = useState(false);
@@ -492,6 +526,25 @@ export default function RewardsAdmin({ customers }) {
   }
   return (
     <section className="rw">
+      {candidate && (
+        <RewardConfirmation
+          title="Enroll this customer?"
+          accept="Enroll customer"
+          back="Cancel"
+          busy={busy}
+          onBack={() => setCandidate(null)}
+          onAccept={async () => {
+            await run(
+              async () => select(await enroll({ customer: candidate._id })),
+              "Member enrolled.",
+            );
+            setCandidate(null);
+          }}
+        >
+          Create a Car Craft Rewards card for{" "}
+          <strong>{label(candidate)}</strong>?
+        </RewardConfirmation>
+      )}
       {!active && (
         <div className="rw-actions">
           <button onClick={() => open("join")}>Show join QR</button>
@@ -605,13 +658,7 @@ export default function RewardsAdmin({ customers }) {
                   disabled={busy}
                   className="rw-row"
                   key={c._id}
-                  onClick={() => {
-                    if (confirm("Enroll " + c.name + " in Car Craft Rewards?"))
-                      run(
-                        async () => select(await enroll({ customer: c._id })),
-                        "Member enrolled.",
-                      );
-                  }}
+                  onClick={() => setCandidate(c)}
                 >
                   {label(c)} · Enroll customer
                 </button>

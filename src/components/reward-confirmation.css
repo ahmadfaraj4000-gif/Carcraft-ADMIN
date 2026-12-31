@@ -1,0 +1,70 @@
+dialog.reward-question {
+  box-sizing: border-box;
+  width: min(92vw, 470px);
+  max-height: 90dvh;
+  border: 0;
+  padding: 24px;
+  border-radius: 18px;
+  background: white;
+}
+.reward-question::backdrop {
+  background: #171819ba;
+}
+.reward-review {
+  font:
+    15px/1.45 -apple-system,
+    BlinkMacSystemFont,
+    Arial,
+    sans-serif;
+  text-align: left;
+  color: #1f2933;
+  overflow-wrap: anywhere;
+}
+.reward-review > span {
+  display: block;
+  color: #bc261c;
+  font-size: 11px;
+  font-weight: 800;
+  letter-spacing: 1.6px;
+  text-transform: uppercase;
+}
+.reward-review > h2[tabindex] {
+  font-size: 23px;
+  line-height: 1.2;
+  margin: 8px 0 14px;
+  outline: none;
+}
+.review-copy {
+  color: #495462;
+}
+.review-copy strong {
+  color: #1f2933;
+}
+.review-controls {
+  display: grid;
+  grid-template-columns: 1fr 1.25fr;
+  gap: 10px;
+  margin-top: 24px;
+}
+.reward-review button {
+  font: inherit;
+  font-weight: 700;
+  background: #c7261b;
+  color: white;
+  min-height: 46px;
+  padding: 10px 8px;
+  border: 1px solid transparent;
+  border-radius: 8px;
+  cursor: pointer;
+}
+.reward-review button.secondary {
+  color: #202126;
+  background: white;
+  border-color: #dfe4ea;
+}
+@media (max-width: 420px) {
+  .review-controls {
+    grid-template-columns: 1fr;
+    gap: 8px;
+  }
+}

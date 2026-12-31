@@ -1,3 +1,4 @@
+import RewardConfirmation from "./components/RewardConfirmation";
 import { createRoot } from "react-dom/client";
 import { useState } from "react";
 import { ConvexProvider, ConvexReactClient, useQuery } from "convex/react";
@@ -12,6 +13,7 @@ const url = import.meta.env.VITE_CONVEX_URL;
 const site = url.replace(".convex.cloud", ".convex.site");
 const key = "cc-rewards";
 function Rewards() {
+  const [removing, setRemoving] = useState(false);
   const [access, setAccess] = useState(
     () => location.hash.slice(1) || localStorage.getItem(key),
   );
@@ -110,19 +112,24 @@ function Rewards() {
             Show your member QR to staff. Each referral counts after service is
             complete and paid.
           </p>
-          <button
-            className="clear"
-            onClick={() => {
-              if (
-                confirm(
-                  "Remove this card from this browser? Staff can help restore it.",
-                )
-              )
-                clear();
-            }}
-          >
+          <button className="clear" onClick={() => setRemoving(true)}>
             Remove from this browser
           </button>
+          {removing && (
+            <RewardConfirmation
+              title="Remove this card?"
+              accept="Remove card"
+              back="Keep card"
+              onBack={() => setRemoving(false)}
+              onAccept={() => {
+                setRemoving(false);
+                clear();
+              }}
+            >
+              This removes the saved card from this browser only. Your rewards
+              stay on your account. Car Craft staff can restore access.
+            </RewardConfirmation>
+          )}
         </>
       )}
     </div>

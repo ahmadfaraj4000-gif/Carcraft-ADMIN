@@ -4,12 +4,20 @@ import { type Card, summary } from "./lib/rewardCard";
 import { internalAction } from "./_generated/server";
 import { internal } from "./_generated/api";
 import { v } from "convex/values";
-const issuer = "3388000000023268591",
+const issuer = "3388000000023283274",
   classId = issuer + ".carcraft_rewards",
   root = "https://admin.carcraftautobodytowing.com/rewards.html";
 
 function credentials() {
-  return JSON.parse(atob(process.env.CC_GOOGLE || "e30="));
+  const c = JSON.parse(atob(process.env.CC_GOOGLE || "e30="));
+  if (
+    !/^\d{15,24}$/.test(issuer) ||
+    c.project_id !== "carcraft-auto-wallet-7rje" ||
+    c.client_email !==
+      "carcraft-rewards@carcraft-auto-wallet-7rje.iam.gserviceaccount.com"
+  )
+    throw Error("Car Craft Wallet credentials required");
+  return c;
 }
 let token = "",
   expiry = 0;
@@ -69,6 +77,9 @@ async function api(path: string, method = "GET", body?: unknown) {
   return res.json();
 }
 async function setup() {
+  const owner = await api("issuer/" + issuer);
+  if (owner?.name !== "Car Craft Auto")
+    throw Error("Expected the Car Craft Auto issuer");
   const current = await api("loyaltyClass/" + classId);
   return (
     current ||

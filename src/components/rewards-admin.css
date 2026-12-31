@@ -1,6 +1,8 @@
 .rw {
-  max-width: 1140px;
-  margin: auto;
+  width: 100%;
+  min-width: 0;
+  justify-self: stretch;
+  margin: 0;
   overflow-wrap: anywhere;
 }
 .rw-actions {
@@ -9,6 +11,9 @@
   gap: 10px;
   flex-wrap: wrap;
   margin: 12px 0;
+}
+.rw > .rw-actions {
+  margin: 0 0 14px;
 }
 .rw-actions input {
   flex: 1 1 180px;
@@ -76,8 +81,8 @@
 .rw-box,
 .rw-msg {
   background: white;
-  border: 1px solid #ddd;
-  border-radius: 14px;
+  border: 1px solid var(--border);
+  border-radius: 8px;
   padding: 18px;
   margin: 15px 0;
 }
@@ -99,7 +104,7 @@
   margin: 18px auto 28px;
 }
 .rw > input {
-  margin: 6px 0 12px;
+  margin: 0;
 }
 @media (max-width: 980px) {
   .rw-grid {

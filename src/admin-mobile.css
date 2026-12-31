@@ -73,10 +73,9 @@
   .rw > .rw-actions { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: 8px; margin-bottom: 4px; }
   .rw > .rw-actions a { grid-column: 1/-1; text-align: center; line-height: 44px; }
   .rw > .rw-actions button { padding-inline: 6px; min-height: 50px; }
-  .rw > .rw-box, .rw-grid > .rw-box { text-align: center; }
+  .rw > .rw-box { text-align: center; }
   .rw input, .rw button { min-height: 46px; }
   .rw .rw-row { flex-direction: column; align-items: flex-start; }
-  .rw .rw-grid .rw-actions > * { flex: 1 1 100%; }
   .rw dialog { padding: 18px; max-height: 94dvh; }
   .rw dialog button, .rw > button.secondary { width: 100%; }
   .rw dialog svg, .rw dialog video { max-height: 48dvh; }
